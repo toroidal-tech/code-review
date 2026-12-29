@@ -1,0 +1,208 @@
+name: Codex review
+
+# Reviews a pull request with Codex, one commit status per lens. Repositories
+# call this workflow; see README.md.
+#
+# Google only hands out the Codex login to this file on the main branch, so a
+# pull request can't change what is done with it. Nothing from the pull request
+# is executed.
+
+on:
+  workflow_call:
+  # Only for the refresh job, which runs in this repository.
+  schedule:
+    - cron: '17 11 * * 1,4'
+  workflow_dispatch:
+
+env:
+  APP_CLIENT_ID: Iv23liRd9XtwXeFCrSnu
+  LOGIN_PROVIDER: projects/1016739181147/locations/global/workloadIdentityPools/code-review/providers/github
+  SECRETS: https://secretmanager.googleapis.com/v1/projects/1016739181147/secrets
+
+jobs:
+  review:
+    # A push only cancels a running review. Marking the pull request ready
+    # starts one.
+    if: >-
+      github.event.pull_request.state == 'open' &&
+      !github.event.pull_request.draft &&
+      github.event.action != 'synchronize' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    defaults:
+      run:
+        shell: bash # stops on a failure anywhere in a pipe
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout the pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Get the review scripts
+        uses: toroidal-tech/code-review/codex@main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Create the working folders
+        env:
+          WORK_DIR: ${{ runner.temp }}/review
+        run: |
+          mkdir -m 700 "$WORK_DIR" "$HOME/codex-review"
+          cp "$SCRIPTS/config.toml" "$HOME/codex-review/"
+          echo "WORK_DIR=$WORK_DIR" >> "$GITHUB_ENV"
+          echo "CODEX_HOME=$HOME/codex-review" >> "$GITHUB_ENV"
+
+      - name: Sign in to Google Cloud
+        id: google
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ env.LOGIN_PROVIDER }}
+          create_credentials_file: false
+
+      # Comments and statuses come from our own GitHub App. Any workflow in a pull
+      # request can post as GitHub Actions, but only this one can use the app.
+      - name: Sign in as the review app
+        id: app
+        env:
+          TOKEN: ${{ steps.google.outputs.auth_token }}
+        run: node "$SCRIPTS/app-token.mjs"
+
+      - name: Prepare
+        id: prepare
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          BOT: ${{ steps.app.outputs.bot }}
+        run: node "$SCRIPTS/review.mjs" prepare
+
+      - name: Install Codex
+        run: |
+          # Codex has to be in a system folder, because its sandbox hides others.
+          # The newest version that is at least a week old: new models need new
+          # versions, and a tampered release has time to be caught.
+          sudo env "PATH=$PATH" npm install --global --prefix /usr/local --ignore-scripts --before="$(date -u -d '7 days ago' +%FT%TZ)" @openai/codex@latest
+          # Ubuntu blocks the sandbox that Codex runs commands in by default.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Check that the sandbox hides the login
+        run: |
+          echo test > "$CODEX_HOME/auth.json"
+          codex sandbox -P review -C pr -- git log -1 --format=%h
+          if codex sandbox -P review -C pr -- cat "$CODEX_HOME/auth.json"; then
+            echo "::error::Commands run by Codex can read the login."
+            exit 1
+          fi
+          rm "$CODEX_HOME/auth.json"
+
+      # Again, because the first token only lasts minutes.
+      - name: Sign in to Google Cloud for the login
+        id: google-login
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ env.LOGIN_PROVIDER }}
+          create_credentials_file: false
+
+      # This copy has no refresh token, so it can't replace the stored login and
+      # any number of reviews can use it at once.
+      - name: Fetch the Codex login
+        env:
+          TOKEN: ${{ steps.google-login.outputs.auth_token }}
+        run: |
+          umask 077
+          curl -sS --fail -H "Authorization: Bearer $TOKEN" "$SECRETS/codex-login-for-reviews/versions/latest:access" |
+            jq -r .payload.data | base64 -d > "$CODEX_HOME/auth.json"
+          jq -r '.tokens[] | strings | select(. != "") | "::add-mask::" + .' "$CODEX_HOME/auth.json"
+
+      - name: Review
+        run: node "$SCRIPTS/review.mjs" run
+
+      - name: Publish the results
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: node "$SCRIPTS/review.mjs" publish
+
+  # Keeps the login fresh, and publishes the copy that reviews use. This is the
+  # only job that Google lets read or replace the full login.
+  refresh:
+    if: github.repository == 'toroidal-tech/code-review' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    concurrency:
+      group: codex-login
+    permissions:
+      id-token: write
+    env:
+      # Reads as an access token that expired in 1970, so Codex gets a new one.
+      EXPIRED: eyJhbGciOiJub25lIn0.eyJleHAiOjB9.eA
+    steps:
+      # A fixed version, because this job holds the full login.
+      - name: Install Codex
+        run: npm install --global --ignore-scripts @openai/codex@0.180.0
+
+      - name: Sign in to Google Cloud
+        id: google
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ env.LOGIN_PROVIDER }}
+          create_credentials_file: false
+
+      - name: Fetch the login
+        id: fetch
+        env:
+          TOKEN: ${{ steps.google.outputs.auth_token }}
+        run: |
+          umask 077
+          mkdir "$HOME/codex-refresh"
+          echo "CODEX_HOME=$HOME/codex-refresh" >> "$GITHUB_ENV"
+          echo 'cli_auth_credentials_store = "file"' > "$HOME/codex-refresh/config.toml"
+          curl -sS --fail --max-time 20 -H "Authorization: Bearer $TOKEN" "$SECRETS/codex-login-code-review/versions/latest:access" |
+            jq -r .payload.data | base64 -d | jq '.tokens.access_token = env.EXPIRED' > "$HOME/codex-refresh/auth.json"
+
+      # Short enough that the Google token is still good for saving.
+      - name: Refresh the login
+        timeout-minutes: 2
+        run: codex exec --skip-git-repo-check --ephemeral --disable shell_tool "Reply with OK." < /dev/null
+
+      # Refreshing makes the stored login useless, so the new one is saved even
+      # if the step above failed or the run was cancelled.
+      - name: Save the login
+        if: always() && steps.fetch.outcome == 'success'
+        env:
+          TOKEN: ${{ steps.google.outputs.auth_token }}
+        run: |
+          login="$CODEX_HOME/auth.json"
+          api() { curl -sS --fail --max-time 20 --retry 3 -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" "$@"; }
+          # Prints the number of the new version.
+          add() { base64 -w0 | jq -Rc '{payload: {data: .}}' | api --data-binary @- "$SECRETS/$1:addVersion" | jq -er '.name | split("/")[-1]'; }
+          destroy_before() {
+            api "$SECRETS/$1/versions?filter=state:ENABLED" |
+              jq -r --argjson new "$2" '.versions[]?.name | split("/")[-1] | select(tonumber < $new)' |
+              while read -r version; do api -d '{}' "$SECRETS/$1/versions/$version:destroy" > /dev/null; done
+          }
+
+          if ! jq -e '.tokens | (.access_token | length > 0) and .access_token != env.EXPIRED and (.refresh_token | length > 0)' "$login" > /dev/null; then
+            echo "::error::Codex did not refresh the login. If a second run fails too, sign in again, see README.md."
+            exit 1
+          fi
+
+          # The full login goes first, because it exists nowhere else.
+          new_login=$(add codex-login-code-review < "$login")
+          new_copy=$(jq '.tokens.refresh_token = ""' "$login" | add codex-login-for-reviews)
+          jq -r '.tokens.access_token | split(".")[1] | gsub("-"; "+") | gsub("_"; "/") | @base64d | fromjson | "The new access token lasts until " + (.exp | todate)' "$login"
+
+          # A failure from here on fails the run, but both logins are in place.
+          destroy_before codex-login-code-review "$new_login"
+          destroy_before codex-login-for-reviews "$new_copy"

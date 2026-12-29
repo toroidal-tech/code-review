@@ -1,0 +1,22 @@
+# Codex settings for the review job. Commands Codex runs can read the pull
+# request and system tools, and nothing else: no login, no network, no writes.
+cli_auth_credentials_store = "file"
+default_permissions = "review"
+approval_policy = "never"
+web_search = "disabled"
+model_reasoning_effort = "medium"
+# The review rules come from the base branch, not from the pull request.
+project_doc_max_bytes = 0
+
+[features]
+apps = false
+plugins = false
+
+[permissions.review.filesystem]
+":minimal" = "read"
+
+[permissions.review.filesystem.":workspace_roots"]
+"." = "read"
+
+[permissions.review.network]
+enabled = false

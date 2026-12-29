@@ -1,0 +1,8 @@
+name: Codex review scripts
+description: Makes this folder available to later steps as SCRIPTS
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: echo "SCRIPTS=$GITHUB_ACTION_PATH" >> "$GITHUB_ENV"

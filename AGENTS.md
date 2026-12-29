@@ -9,7 +9,7 @@ What this repository does and how to set it up is in `README.md`.
 ## Code Review Rules
 
 - This repository is public. Flag secrets, personal details and anything about a private repository.
-- Reviews in another organization read `codex/lenses` and `codex/findings.schema.json` from `main`. Flag a moved, renamed or changed file there that would break them.
+- Reviews in another organization read `codex/lenses` from `main` and expect the fields in `codex/findings.schema.json`. Flag a moved, renamed or changed file there that would break them.
 - `codex/review.mjs` runs on text from pull requests. Flag any way that text could run as a command, or reach a step that holds a token.
 - Flag anything that lets commands run by Codex read the login, reach the network or write files.
 - Flag a path that ends in a passing status without a finished review.

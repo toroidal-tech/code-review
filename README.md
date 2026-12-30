@@ -1,0 +1,102 @@
+# Code review
+
+Codex reviews pull requests in Toroidal repositories through three lenses: errors, security and simplicity. Each lens is a commit status (`Codex: errors` and so on) that a repository can require before merging. A fourth lens, direction, asks whether this is the right thing to build and the right way to build it. It only comments, once per pull request, and never blocks.
+
+This repository is public so that repositories in other organizations can read the lenses in `codex/lenses`. The workflow itself only works inside Toroidal, because Google checks which organization calls it. On a public repository, replies count only from people who can push to it.
+
+## How a review runs
+
+- It starts when a pull request leaves draft, on the ChatGPT plan of whoever signed in.
+- A push cancels a running review and does not start one. The new commit has no statuses, so it can't be merged yet.
+- To ask for a recheck, move the pull request back to draft, push the fixes, and mark it ready. Each lens then looks at its earlier blocking findings, your replies and the new changes.
+- A blocking finding fails its lens. Minor ones are only reported.
+- If Codex can't finish, after one retry, the lens shows an error. It never passes by default.
+
+Reviews use Codex's default model at medium effort, and install the newest Codex version that is at least a week old, so new models arrive by themselves. A tampered release that nobody notices for a week could take the review login and the app's key; that risk was accepted on 2026-12-25 in exchange for updates without a manual step. If a new version breaks reviews, replace `--before` and `@latest` in `codex-review.yml` with the last version that worked, which the log of an earlier review shows. The `refresh` job below stays on a fixed version.
+
+To add a lens, put its file in `codex/lenses` and its name in `LENSES` in `codex/review.mjs`. A lens can take 12 minutes, so raise `timeout-minutes` of the `review` job in `codex-review.yml` by that much. The app's token, which publishes the results, lasts one hour: before the reviews together can take that long, make the job get a new one after them. Reviews that only read the lens files, such as those in other organizations, pick up a new file by themselves.
+
+Start a pull request's description with what was asked for and why. The direction lens judges the change against that.
+
+Each repository keeps its own rules under `## Code Review Rules` in `AGENTS.md`. The copy on the base branch is used.
+
+## The Codex login
+
+All repositories share one ChatGPT login, kept in Google Secret Manager. Refreshing it replaces it, so only one job does that: `refresh` in `codex-review.yml`, on Mondays and Thursdays. A refreshed login lasts 10 days, so there is time to fix a failed run. If a run refreshed the login but could not save it, [sign in](#sign-in) again. There are two secrets:
+
+- `codex-login-code-review` is the full login. Only the `refresh` job can read or replace it.
+- `codex-login-for-reviews` is a copy without the refresh token, which the `refresh` job writes. Any repository in the organization can read it, but only through `codex-review.yml`.
+
+Google checks that the job comes from `codex-review.yml` on the `main` branch of this repository. Commands that Codex runs can't read the login or reach the network. Whoever can change `main` here can reach the login, so treat merges to it accordingly.
+
+## Who posts the results
+
+The comments and statuses come from a private GitHub App, Toroidal Code Review. Any workflow in a pull request can post statuses as GitHub Actions, so the branch rule only accepts them from the app. Its key is in the secret `code-review-app-key`, which only `codex-review.yml` on `main` can read. The app can write pull requests and statuses, but not code, so it can't merge either.
+
+## Setup, once
+
+This is done. The Google commands here and below need an owner of the project; on the owner's Mac, put `gcp-owner` in front of each `gcloud`.
+
+The pool is only for this workflow: access is granted to the whole pool, so never add another provider to it.
+
+```bash
+PROJECT=toroidal-infra
+gcloud services enable iam.googleapis.com sts.googleapis.com iamcredentials.googleapis.com secretmanager.googleapis.com --project "$PROJECT"
+gcloud iam workload-identity-pools create code-review --location global --project "$PROJECT"
+gcloud iam workload-identity-pools providers create-oidc github \
+  --location global --workload-identity-pool code-review --project "$PROJECT" \
+  --issuer-uri "https://token.actions.githubusercontent.com" \
+  --attribute-mapping "google.subject=assertion.sub,attribute.repository_owner_id=assertion.repository_owner_id,attribute.job_workflow_ref=assertion.job_workflow_ref,attribute.refresh=assertion.repository_id == '1517325423' && assertion.ref == 'refs/heads/main' ? 'yes' : 'no'" \
+  --attribute-condition "assertion.repository_owner_id == '119698439' && assertion.job_workflow_ref == 'toroidal-tech/code-review/.github/workflows/codex-review.yml@refs/heads/main'"
+```
+
+Then the two secrets for the login:
+
+```bash
+NUMBER=$(gcloud projects describe "$PROJECT" --format 'value(projectNumber)')
+POOL="principalSet://iam.googleapis.com/projects/$NUMBER/locations/global/workloadIdentityPools/code-review"
+grant() { gcloud secrets add-iam-policy-binding "$1" --project "$PROJECT" --role "roles/secretmanager.$2" --member "$POOL/$3"; }
+
+gcloud secrets create codex-login-code-review --replication-policy automatic --project "$PROJECT"
+grant codex-login-code-review secretAccessor attribute.refresh/yes
+grant codex-login-code-review secretVersionManager attribute.refresh/yes
+
+gcloud secrets create codex-login-for-reviews --replication-policy automatic --project "$PROJECT"
+grant codex-login-for-reviews secretAccessor attribute.repository_owner_id/119698439
+grant codex-login-for-reviews secretVersionManager attribute.refresh/yes
+```
+
+Create the GitHub App in the organization, private, without a webhook, with write access to Pull requests and Commit statuses. Put its client ID in `codex-review.yml` as `APP_CLIENT_ID`, generate a private key, and store it:
+
+```bash
+gcloud secrets create code-review-app-key --replication-policy automatic --project "$PROJECT"
+grant code-review-app-key secretAccessor attribute.repository_owner_id/119698439
+gcloud secrets versions add code-review-app-key --project "$PROJECT" --data-file KEY.pem && rm KEY.pem
+```
+
+Last, [sign in](#sign-in).
+
+Check that no agent account can read the secrets through a role on the project, such as Owner or Secret Accessor.
+
+## Add a repository
+
+1. Install the Toroidal Code Review app on it.
+1. Copy `.github/workflows/review.yml` into it, and put its rules under `## Code Review Rules` in `AGENTS.md`.
+1. Once a review has run, add the repository to the organization's branch rule, which requires the three statuses from the app.
+
+## Sign in
+
+Do this during setup, and when the refresh fails twice in a row or could not save the new login. It makes a separate login and leaves your own Codex alone.
+
+```bash
+(export CODEX_HOME=$(mktemp -d)
+echo 'cli_auth_credentials_store = "file"' > "$CODEX_HOME/config.toml"
+codex login && gcloud secrets versions add codex-login-code-review --project toroidal-infra --data-file "$CODEX_HOME/auth.json"
+rm -rf "$CODEX_HOME")
+```
+
+Then publish the copy for reviews:
+
+```bash
+gh workflow run codex-review.yml --repo toroidal-tech/code-review
+```

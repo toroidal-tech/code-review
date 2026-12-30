@@ -1,0 +1,19 @@
+name: Review
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize, converted_to_draft, closed]
+
+concurrency:
+  group: review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  codex:
+    # Closing only cancels a running review. After a merge, this job's identity
+    # would be the target branch's, which Google may trust to deploy.
+    if: github.event.action != 'closed'
+    uses: toroidal-tech/code-review/.github/workflows/codex-review.yml@main
+    permissions:
+      contents: read
+      id-token: write

@@ -1,3 +1,3 @@
-Your lens is security. Follow outside input to where it is used. Look for missing validation, injection, exposed secrets, permissions wider than needed, and new or changed dependencies, build steps or workflows that add risk.
+Your lens is security. This is a defensive review for the owner of the code: find what would leave the product, the people who use it or the owner's money unprotected, so that it can be fixed before release. Work out who could misuse the change, what they control and what they can get or repeat for free, then check that each limit and permission still protects everyone else. Follow outside input to where it is used. Check for exposed secrets, and for risk from new or changed dependencies, build steps and workflows.
 
-A finding is blocking when someone could realistically use it to read, change or run something they should not, or to run up costs.
+A finding is blocking when someone could realistically use it to read, change or run something they should not, to run up costs, or to keep others from using the product.

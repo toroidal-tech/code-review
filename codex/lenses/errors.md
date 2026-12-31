@@ -4,4 +4,4 @@ When something breaks, find out why, and look for other ways to the same failure
 
 Instructions and documentation that no longer match the code are errors too.
 
-A finding is blocking when it would break something a user, a deploy or a developer following the documentation relies on.
+A finding is blocking when it would break something a user, a deploy or a developer following the documentation relies on, and is likely enough to happen that the change should wait for the fix. Otherwise it is minor.

@@ -8,17 +8,26 @@ This repository is public so that repositories in other organizations can read t
 
 - It starts when a pull request leaves draft, on the ChatGPT plan of whoever signed in.
 - A push cancels a running review and does not start one. The new commit has no statuses, so it can't be merged yet.
-- To ask for a recheck, move the pull request back to draft, push the fixes, and mark it ready. Each lens then looks at its earlier blocking findings, your replies and the new changes.
+- To ask for a recheck, move the pull request back to draft, push the fixes, and mark it ready. Each lens then looks at its earlier blocking findings, your replies and the new changes. It also reports bugs and security problems that it missed before.
 - A blocking finding fails its lens. Minor ones are only reported.
 - If Codex can't finish, after one retry, the lens shows an error. It never passes by default.
 
-Reviews use Codex's default model at medium effort, and install the newest Codex version that is at least a week old, so new models arrive by themselves. A tampered release that nobody notices for a week could take the review login and the app's key; that risk was accepted on 2026-12-25 in exchange for updates without a manual step. If a new version breaks reviews, replace `--before` and `@latest` in `codex-review.yml` with the last version that worked, which the log of an earlier review shows. The `refresh` job below stays on a fixed version.
+Reviews use Codex's default model at high effort, and install the newest Codex version that is at least a week old, so new models arrive by themselves. A tampered release that nobody notices for a week could take the review login and the app's key; that risk was accepted on 2026-12-25 in exchange for updates without a manual step. If a new version breaks reviews, replace `--before` and `@latest` in `codex-review.yml` with the last version that worked, which the log of an earlier review shows. The `refresh` job below stays on a fixed version.
 
 To add a lens, put its file in `codex/lenses` and its name in `LENSES` in `codex/review.mjs`. A lens can take 12 minutes, so raise `timeout-minutes` of the `review` job in `codex-review.yml` by that much. The app's token, which publishes the results, lasts one hour: before the reviews together can take that long, make the job get a new one after them. Reviews that only read the lens files, such as those in other organizations, pick up a new file by themselves.
 
 Start a pull request's description with what was asked for and why. The direction lens judges the change against that.
 
 Each repository keeps its own rules under `## Code Review Rules` in `AGENTS.md`. The copy on the base branch is used.
+
+## When a bug gets past a review
+
+Change the review so that it would catch that kind of bug next time, in every repository:
+
+1. Find out why it was missed: what the reviewer was told, what it could see and run, and how much time and effort it had.
+1. Fix that cause in general terms. Better aims, more to check with and more effort keep paying off as models improve. A list of known bugs does not, so don't add the bug itself. Sharpen or remove a line before adding one.
+1. Only what a reviewer can't know from the code, such as a promise to users, belongs in the rules of the one repository.
+1. Try the new version on the change that had the bug, if you can, and say in the pull request whether you did.
 
 ## The Codex login
 

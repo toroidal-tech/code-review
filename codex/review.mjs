@@ -124,7 +124,7 @@ function buildPrompt(lens, context) {
   ]
   if (canNarrow) {
     parts.push(`This is a recheck. You already reviewed commit ${before.sha}. See what changed since with: git diff ${before.sha}..HEAD
-Report an earlier blocking finding again only if it is still there and the replies do not show that it was wrong. Beyond that, report only problems that the changes since that commit introduce.
+Report an earlier blocking finding again only if it is still there and the replies do not show that it was wrong. Check that each fix removes the cause, not only the case you reported. Beyond that, report problems that the changes since that commit introduce, and any bug or security problem in the pull request that you missed before.
 
 Your earlier blocking findings:
 ${JSON.stringify(before.findings, null, 2)}

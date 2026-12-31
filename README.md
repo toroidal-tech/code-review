@@ -25,7 +25,7 @@ Each repository keeps its own rules under `## Code Review Rules` in `AGENTS.md`.
 Change the review so that it would catch that kind of bug next time, in every repository:
 
 1. Find out why it was missed: what the reviewer was told, what it could see and run, and how much time and effort it had.
-1. Fix that cause in general terms. Better aims, more to check with and more effort keep paying off as models improve. A list of known bugs does not, so don't add the bug itself. Sharpen or remove a line before adding one.
+1. Fix that cause in general terms. Better aims and more to check with keep paying off as models improve. A list of known bugs does not, so don't add the bug itself. Sharpen or remove a line before adding one. Leave the effort at medium: on 2026-12-31 the owner turned down high, which found more but uses too much of the ChatGPT plan.
 1. Only what a reviewer can't know from the code, such as a promise to users, belongs in the rules of the one repository.
 1. Try the new version on the change that had the bug, if you can, and say in the pull request whether you did.
 

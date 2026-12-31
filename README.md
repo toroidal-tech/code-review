@@ -16,7 +16,7 @@ Reviews use Codex's default model at medium effort, and install the newest Codex
 
 To add a lens, put its file in `codex/lenses` and its name in `LENSES` in `codex/review.mjs`. A lens can take 12 minutes, so raise `timeout-minutes` of the `review` job in `codex-review.yml` by that much. The app's token, which publishes the results, lasts one hour: before the reviews together can take that long, make the job get a new one after them. Reviews that only read the lens files, such as those in other organizations, pick up a new file by themselves.
 
-Start a pull request's description with what was asked for and why. The direction lens judges the change against that.
+Start a pull request's description with what was asked for and why. The direction lens judges the change against that. When the owner accepts a risk or chooses a behavior on purpose, say so there or in a reply, and the lenses stop reporting it.
 
 Each repository keeps its own rules under `## Code Review Rules` in `AGENTS.md`. The copy on the base branch is used.
 

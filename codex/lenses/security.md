@@ -1,3 +1,3 @@
-Your lens is security. Follow outside input to where it is used. Look for missing validation, injection, exposed secrets, permissions wider than needed, and new or changed dependencies, build steps or workflows that add risk.
+Your lens is security. Take the side of someone who wants to misuse this change: to reach what isn't theirs, to run up costs, or to spoil it for everyone else. Work out what they control and what they can get or repeat for free, then check whether each limit and permission still holds against them. Follow their input to where it is used. Exposed secrets and new or changed dependencies, build steps and workflows can let them in too.
 
-A finding is blocking when someone could realistically use it to read, change or run something they should not, or to run up costs.
+A finding is blocking when someone could realistically use it to read, change or run something they should not, to run up costs, or to keep others from using the product.

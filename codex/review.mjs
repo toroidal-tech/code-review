@@ -13,8 +13,6 @@ const LENSES = ['errors', 'security', 'simplicity']
 // fixes rarely change the direction.
 const ADVICE = 'direction'
 const MARKER = /<!-- codex-review:([A-Za-z0-9+/=]+) -->/
-// Finding errors takes the most thought. The other lenses use the effort in config.toml.
-const EFFORT = { errors: 'high' }
 const LENS_TIMEOUT_MS = 6 * 60 * 1000
 
 const here = import.meta.dirname
@@ -149,7 +147,7 @@ function run() {
       const output = join(work, `${lens}.out`)
       const { status, signal } = spawnSync(
         'codex',
-        ['exec', '--strict-config', ...(EFFORT[lens] ? ['-c', `model_reasoning_effort="${EFFORT[lens]}"`] : []), '--ephemeral', '-C', 'pr', '--output-schema', join(here, 'findings.schema.json'), '-o', output, '-'],
+        ['exec', '--strict-config', '--ephemeral', '-C', 'pr', '--output-schema', join(here, 'findings.schema.json'), '-o', output, '-'],
         {
           input: prompt,
           stdio: ['pipe', 'inherit', 'inherit'],

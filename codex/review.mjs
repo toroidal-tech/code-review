@@ -18,6 +18,7 @@ const LENS_TIMEOUT_MS = 6 * 60 * 1000
 const here = import.meta.dirname
 const work = process.env.WORK_DIR
 const contextFile = join(work, 'context.json')
+const schemaFile = join(work, 'schema.json')
 const resultFile = (lens) => join(work, `${lens}.json`)
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'))
 
@@ -139,7 +140,19 @@ ${JSON.stringify(context.replies, null, 2)}`)
   return parts.join('\n\n')
 }
 
+// Other organizations read findings.schema.json, so the extra field is added here.
+function writeSchema() {
+  const schema = readJson(join(here, 'findings.schema.json'))
+  schema.required.push('reviewed')
+  schema.properties.reviewed = {
+    type: 'boolean',
+    description: 'Whether you did the review that was asked for. False if you declined it or could not do it, even in part.',
+  }
+  writeFileSync(schemaFile, JSON.stringify(schema))
+}
+
 function run() {
+  writeSchema()
   const context = readJson(contextFile)
   const lenses = context.previous[ADVICE] ? LENSES : [...LENSES, ADVICE]
   for (const lens of lenses) {
@@ -150,7 +163,7 @@ function run() {
       const output = join(work, `${lens}.out`)
       const { status, signal } = spawnSync(
         'codex',
-        ['exec', '--strict-config', '--ephemeral', '-C', 'pr', '--output-schema', join(here, 'findings.schema.json'), '-o', output, '-'],
+        ['exec', '--strict-config', '--ephemeral', '-C', 'pr', '--output-schema', schemaFile, '-o', output, '-'],
         {
           input: prompt,
           stdio: ['pipe', 'inherit', 'inherit'],

@@ -14,6 +14,8 @@ This repository is public so that repositories in other organizations can read t
 
 Reviews use Codex's default model at medium effort, and install the newest Codex version that is at least a week old, so new models arrive by themselves. A tampered release that nobody notices for a week could take the review login and the app's key; that risk was accepted on 2026-12-25 in exchange for updates without a manual step. If a new version breaks reviews, replace `--before` and `@latest` in `codex-review.yml` with the last version that worked, which the log of an earlier review shows. The `refresh` job below stays on a fixed version.
 
+A review mostly waits for Codex, so it can run on GitHub's one-core computer, which costs a third per minute. This is on trial: a repository opts in with `small: true` under `with:` in its `review.yml`. GitHub ends every job there after 15 minutes. A review cut off like that leaves its statuses pending, so it can't pass by accident; ask for a recheck, or take the line out again.
+
 To add a lens, put its file in `codex/lenses` and its name in `LENSES` in `codex/review.mjs`. A lens can take 12 minutes, so raise `timeout-minutes` of the `review` job in `codex-review.yml` by that much. The app's token, which publishes the results, lasts one hour: before the reviews together can take that long, make the job get a new one after them. Reviews that only read the lens files, such as those in other organizations, pick up a new file by themselves.
 
 Start a pull request's description with what was asked for and why. The direction lens judges the change against that.

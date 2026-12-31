@@ -4,7 +4,7 @@ cli_auth_credentials_store = "file"
 default_permissions = "review"
 approval_policy = "never"
 web_search = "disabled"
-model_reasoning_effort = "high"
+model_reasoning_effort = "medium"
 # The review rules come from the base branch, not from the pull request.
 project_doc_max_bytes = 0
 

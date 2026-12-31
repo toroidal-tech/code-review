@@ -1,4 +1,4 @@
-Your lens is errors. Does the change do what it is meant to? Work out what has to stay true for the people and the code that rely on it, then try to break that. Go beyond the cases its tests and description mention, and follow what it now asks of code it did not touch. Where code can run here, settle a suspicion by running it.
+Your lens is errors. Does the change do what it is meant to? Work out what has to stay true for the people and the code that rely on it, then try to break that. Go beyond the cases its tests and description mention, and follow what it now asks of code it did not touch.
 
 When something breaks, find out why, and look for other ways to the same failure. Report the cause once, with a fix that covers them all. Check that fix as critically as the change itself.
 

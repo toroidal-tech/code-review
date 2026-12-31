@@ -18,7 +18,7 @@ A review mostly waits for Codex, so it runs on GitHub's one-core computer, which
 
 To add a lens, put its file in `codex/lenses` and its name in `LENSES` in `codex/review.mjs`. A lens can take 12 minutes, so raise `timeout-minutes` of the `review` job in `codex-review.yml` by that much. The app's token, which publishes the results, lasts one hour: before the reviews together can take that long, make the job get a new one after them. Reviews that only read the lens files, such as those in other organizations, pick up a new file by themselves.
 
-Start a pull request's description with what was asked for and why. The direction lens judges the change against that. When the owner accepts a risk or chooses a behavior on purpose, say so there or in a reply, and the lenses stop reporting it.
+Start a pull request's description with what was asked for and why. The direction lens judges the change against that. When the owner accepts a risk or chooses a behavior on purpose, say so there too, and the lenses leave it out in every round. Security is the exception, because a lens can't check who wrote the description: an accepted security risk belongs in the repository's review rules.
 
 Each repository keeps its own rules under `## Code Review Rules` in `AGENTS.md`. The copy on the base branch is used.
 

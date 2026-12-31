@@ -1,12 +1,8 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "required": ["reviewed", "findings"],
+  "required": ["findings"],
   "properties": {
-    "reviewed": {
-      "type": "boolean",
-      "description": "Whether you did the review that was asked for. False if you declined it or could not do it, even in part."
-    },
     "findings": {
       "type": "array",
       "items": {

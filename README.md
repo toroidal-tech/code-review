@@ -10,7 +10,7 @@ This repository is public so that repositories in other organizations can read t
 - A push cancels a running review and does not start one. The new commit has no statuses, so it can't be merged yet.
 - To ask for a recheck, move the pull request back to draft, push the fixes, and mark it ready. Each lens then looks at its earlier blocking findings, your replies and the new changes. It also reports bugs and security problems that it missed before.
 - A blocking finding fails its lens. Minor ones are only reported.
-- If Codex can't finish, after one retry, the lens shows an error. It never passes by default.
+- If Codex can't finish or declines the review, after one retry, the lens shows an error. It never passes by default.
 
 Reviews use Codex's default model at medium effort, and install the newest Codex version that is at least a week old, so new models arrive by themselves. A tampered release that nobody notices for a week could take the review login and the app's key; that risk was accepted on 2026-12-25 in exchange for updates without a manual step. If a new version breaks reviews, replace `--before` and `@latest` in `codex-review.yml` with the last version that worked, which the log of an earlier review shows. The `refresh` job below stays on a fixed version.
 

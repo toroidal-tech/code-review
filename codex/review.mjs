@@ -58,8 +58,12 @@ async function readOwnersWords({ node_id, user, html_url }) {
   console.log(`::warning::${html_url} may have been edited by somebody who is not an admin, so it does not count as the owner's.`)
 }
 
-function setStatus(sha, lens, state, description, url) {
-  return github(`statuses/${sha}`, { context: `Codex: ${lens}`, state, description, target_url: url })
+// A status belongs to the commit, so it counts in every pull request with that
+// commit. One into another branch shows only a part of the change, and uses the
+// rules of a branch that anyone may have made, so it must not pass the commit.
+function setStatus({ base, main, head }, lens, state, description, url) {
+  if (![main, 'main'].includes(base)) return
+  return github(`statuses/${head}`, { context: `Codex: ${lens}`, state, description, target_url: url })
 }
 
 const runUrl = () =>
@@ -89,29 +93,28 @@ async function prepare() {
   const ownerComments = []
   for (const [index, comment] of comments.entries()) {
     if (comment.user.type === 'Bot') continue
+    const words = byOwner ? undefined : await readOwnersWords(comment)
     if (last >= 0 && index > last) {
       const counts = pr.base.repo.private || ['admin', 'write'].includes(await readAccess(comment.user.login))
-      if (counts) replies.push(comment.body)
+      if (counts) replies.push(words ?? comment.body)
     }
-    const words = byOwner ? undefined : await readOwnersWords(comment)
     if (words !== undefined) ownerComments.push(words)
   }
 
-  writeFileSync(
-    contextFile,
-    JSON.stringify({
-      number: pr.number,
-      title: pr.title,
-      body: ownersBody ?? pr.body ?? '',
-      base: pr.base.ref,
-      head: pr.head.sha,
-      previous,
-      replies,
-      byOwner,
-      ownerComments,
-    })
-  )
-  for (const lens of LENSES) await setStatus(pr.head.sha, lens, 'pending', 'Waiting for Codex', runUrl())
+  const context = {
+    number: pr.number,
+    title: pr.title,
+    body: ownersBody ?? pr.body ?? '',
+    base: pr.base.ref,
+    main: pr.base.repo.default_branch,
+    head: pr.head.sha,
+    previous,
+    replies,
+    byOwner,
+    ownerComments,
+  }
+  writeFileSync(contextFile, JSON.stringify(context))
+  for (const lens of LENSES) await setStatus(context, lens, 'pending', 'Waiting for Codex', runUrl())
 }
 
 // The base branch's rules win, so a pull request can't loosen its own review.
@@ -128,8 +131,9 @@ function buildPrompt(lens, context) {
   const rules = readRules(context)
   const others = LENSES.filter((other) => other !== lens)
   const before = context.previous[lens]
+  // Against another branch, the earlier review may have seen only a part of this.
   const canNarrow =
-    before?.sha && spawnSync('git', ['-C', 'pr', 'merge-base', '--is-ancestor', before.sha, context.head]).status === 0
+    before?.base === context.base && spawnSync('git', ['-C', 'pr', 'merge-base', '--is-ancestor', before.sha, context.head]).status === 0
 
   const settled = context.byOwner
     ? 'the description says the owner chose or accepted'
@@ -221,7 +225,7 @@ async function publish() {
     }
     const findings = readJson(resultFile(lens))
     const blocking = findings.filter((f) => f.blocking)
-    state[lens] = { sha: context.head, findings: blocking }
+    state[lens] = { sha: context.head, base: context.base, findings: blocking }
     sections.push(`### ${lens}: ${blocking.length ? 'changes needed' : 'passed'}`, ...findings.map(formatFinding))
     statuses.push(
       blocking.length
@@ -235,7 +239,7 @@ async function publish() {
     body: `## Codex review of ${context.head.slice(0, 7)}\n\n${text}\n\n<!-- codex-review:${Buffer.from(JSON.stringify(state)).toString('base64')} -->`,
   })
   for (const [lens, result, description] of statuses) {
-    await setStatus(context.head, lens, result, description, comment.html_url)
+    await setStatus(context, lens, result, description, comment.html_url)
   }
 }
 

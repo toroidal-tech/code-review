@@ -1,6 +1,6 @@
 # Code review
 
-Codex reviews pull requests in Toroidal repositories through four lenses: direction, errors, security and simplicity. Each lens is a commit status (`Codex: errors` and so on) that a repository can require before merging. Direction asks what the change is for and whether this is the best way to get that result. It fails only when the change misses what was asked for, or when it can describe a clearly better way that works in that repository. Questions about the product are minor there, for the owner to decide.
+Codex reviews pull requests in Toroidal repositories through four lenses: direction, errors, security and simplicity. Each lens is a commit status (`Codex: errors` and so on) that a repository can require before merging. Direction asks what the change is for and whether this is the best way to get that result. It fails only when the change misses what was asked for, when nothing makes clear what that was, or when it can describe a clearly better way that works in that repository. Questions about the product are minor there, for the owner to decide.
 
 This repository is public so that repositories in other organizations can read the lenses in `codex/lenses`. The workflow itself only works inside Toroidal, because Google checks which organization calls it. On a public repository, replies count only from people who can push to it.
 
@@ -10,6 +10,7 @@ This repository is public so that repositories in other organizations can read t
 - A push cancels a running review and does not start one. The new commit has no statuses, so it can't be merged yet.
 - To ask for a recheck, move the pull request back to draft, push the fixes, and mark it ready. Each lens then looks at its earlier blocking findings, your replies and the new changes. It also reports problems within its own subject that it missed before, but of those only bugs, security problems, misleading instructions, and duplication or needless structure that is large or much harder to fix after the merge can block. Direction is narrower: in a recheck it only looks at its earlier blocking findings and at an approach that the new changes bring in.
 - A blocking finding fails its lens. Minor ones are only reported.
+- Only a pull request into the default branch or `main` gets statuses. Others, such as one on top of another pull request, get the comment alone. After changing the target branch, ask for a recheck.
 - If Codex can't finish, after one retry, the lens shows an error. It never passes by default.
 
 Reviews use Codex's default model at medium effort, and install the newest Codex version that is at least a week old, so new models arrive by themselves. A tampered release that nobody notices for a week could take the review login and the app's key; that risk was accepted on 2026-12-25 in exchange for updates without a manual step. If a new version breaks reviews, replace `--before` and `@latest` in `codex-review.yml` with the last version that worked, which the log of an earlier review shows. The `refresh` job below stays on a fixed version.

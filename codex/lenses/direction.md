@@ -9,7 +9,7 @@ Report a concern even where the review rules ask only for bugs, security problem
 
 A finding is blocking in two cases only:
 
-- The change as a whole solves a different problem than the one asked about, or leaves out a main part of it. This includes a change where nothing says what was asked for and the change does not make it plain: do not guess the goal. A case that the change gets wrong belongs to the errors lens.
+- The change as a whole solves a different problem than the one asked about, or leaves out a main part of it. If nothing says what was asked for and why, report that and do not guess the goal. That is blocking too, unless the change itself makes the goal plain. A case that the change gets wrong belongs to the errors lens.
 - A clearly better way gets the same result, you checked against the code that it would work here, and you can describe it well enough to build. Judge the approach as a whole: a single duplicated or needless piece belongs to the simplicity lens.
 
 Everything else is minor. What the product should do, how it should look or feel, and a choice between ways that are about as good are for the owner to decide.

@@ -26,12 +26,12 @@ const github = (path, body) =>
 async function readEdits({ node_id }) {
   try {
     const { data, errors } = await request(process.env.GITHUB_GRAPHQL_URL, process.env.GH_TOKEN, {
-      query: 'query($id: ID!) { node(id: $id) { ... on Comment { includesCreatedEdit lastEditedAt editor { login } } } }',
+      query: 'query($id: ID!) { node(id: $id) { ... on Comment { body includesCreatedEdit lastEditedAt editor { login } } } }',
       variables: { id: node_id },
     })
     if (errors) throw new Error(JSON.stringify(errors))
-    const { includesCreatedEdit, lastEditedAt, editor } = data.node
-    return { unedited: includesCreatedEdit === false && lastEditedAt === null, editor: editor?.login }
+    const { body, includesCreatedEdit, lastEditedAt, editor } = data.node
+    return { body, unedited: includesCreatedEdit === false && lastEditedAt === null, editor: editor?.login }
   } catch (error) {
     console.log(`::warning::Could not read the edit history: ${error.message}`)
     return { unedited: false }
@@ -49,13 +49,13 @@ async function readAccess(login) {
   return access[login]
 }
 
-// An admin speaks for the owner, unless somebody else edited the words.
-async function isOwners(text) {
-  if ((await readAccess(text.user.login)) !== 'admin') return false
-  const { unedited, editor } = await readEdits(text)
-  if (unedited || (editor && (await readAccess(editor)) === 'admin')) return true
-  console.log(`::warning::${text.html_url} may have been edited by somebody who is not an admin, so it does not count as the owner's.`)
-  return false
+// An admin speaks for the owner, unless somebody else edited the words last. The
+// text comes with its edit history, because it may have changed since the event.
+async function readOwnersWords({ node_id, user, html_url }) {
+  if ((await readAccess(user.login)) !== 'admin') return
+  const { body, unedited, editor } = await readEdits({ node_id })
+  if (unedited || (editor && (await readAccess(editor)) === 'admin')) return body ?? ''
+  console.log(`::warning::${html_url} may have been edited by somebody who is not an admin, so it does not count as the owner's.`)
 }
 
 function setStatus(sha, lens, state, description, url) {
@@ -81,24 +81,28 @@ async function prepare() {
     last = -1
   }
   const previous = last < 0 ? {} : JSON.parse(Buffer.from(comments[last].body.match(MARKER)[1], 'base64'))
-  const people = comments.filter((c) => c.user.type !== 'Bot')
+  const ownersBody = await readOwnersWords(pr)
+  const byOwner = ownersBody !== undefined
   // In a public repository anyone can comment, and a stranger must not talk the
   // reviewer out of a finding.
   const replies = []
-  for (const comment of last < 0 ? [] : people.filter((c) => comments.indexOf(c) > last)) {
-    const counts = pr.base.repo.private || ['admin', 'write'].includes(await readAccess(comment.user.login))
-    if (counts) replies.push(comment.body)
-  }
-  const byOwner = await isOwners(pr)
   const ownerComments = []
-  if (!byOwner) for (const comment of people) if (await isOwners(comment)) ownerComments.push(comment.body)
+  for (const [index, comment] of comments.entries()) {
+    if (comment.user.type === 'Bot') continue
+    if (last >= 0 && index > last) {
+      const counts = pr.base.repo.private || ['admin', 'write'].includes(await readAccess(comment.user.login))
+      if (counts) replies.push(comment.body)
+    }
+    const words = byOwner ? undefined : await readOwnersWords(comment)
+    if (words !== undefined) ownerComments.push(words)
+  }
 
   writeFileSync(
     contextFile,
     JSON.stringify({
       number: pr.number,
       title: pr.title,
-      body: pr.body ?? '',
+      body: ownersBody ?? pr.body ?? '',
       base: pr.base.ref,
       head: pr.head.sha,
       previous,

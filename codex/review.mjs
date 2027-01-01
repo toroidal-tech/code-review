@@ -128,7 +128,7 @@ function buildPrompt(lens, context) {
   ]
   if (canNarrow) {
     parts.push(`This is a recheck. You already reviewed commit ${before.sha}. See what changed since with: git diff ${before.sha}..HEAD
-Report an earlier blocking finding again only if it is still there and the replies do not show that it was wrong. Check that each fix removes the cause, not only the case you reported. Beyond that, report problems within your lens: those that the changes since that commit introduce, and any in the pull request that you missed before. What you missed before is blocking only if it is a bug, a security problem, or something much harder to fix after the merge than now. Otherwise it is minor.
+Report an earlier blocking finding again only if it is still there and the replies do not show that it was wrong. Check that each fix removes the cause, not only the case you reported. Beyond that, report problems within your lens: those that the changes since that commit introduce, and any in the pull request that you missed before. What you missed before is blocking only if it is a bug, a security problem, instructions that would mislead someone who follows them, or duplication or needless structure that is large or would be much harder to fix after the merge than now. Otherwise it is minor.
 
 Your earlier blocking findings:
 ${JSON.stringify(before.findings, null, 2)}

@@ -8,7 +8,7 @@ This repository is public so that repositories in other organizations can read t
 
 - It starts when a pull request leaves draft, on the ChatGPT plan of whoever signed in.
 - A push cancels a running review and does not start one. The new commit has no statuses, so it can't be merged yet.
-- To ask for a recheck, move the pull request back to draft, push the fixes, and mark it ready. Each lens then looks at its earlier blocking findings, your replies and the new changes. It also reports problems within its own subject that it missed before, but of those only bugs and security problems can block.
+- To ask for a recheck, move the pull request back to draft, push the fixes, and mark it ready. Each lens then looks at its earlier blocking findings, your replies and the new changes. It also reports problems within its own subject that it missed before, but of those only bugs, security problems and what would be much harder to fix after the merge can block.
 - A blocking finding fails its lens. Minor ones are only reported.
 - If Codex can't finish, after one retry, the lens shows an error. It never passes by default.
 

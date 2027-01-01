@@ -35,7 +35,7 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository
     # The one-core computer ends every job after 15 minutes, whatever the timeout.
     runs-on: ${{ inputs.small && 'ubuntu-slim' || 'ubuntu-latest' }}
-    timeout-minutes: 50
+    timeout-minutes: 55
     defaults:
       run:
         shell: bash # stops on a failure anywhere in a pipe

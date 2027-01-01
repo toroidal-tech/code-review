@@ -1,6 +1,6 @@
 # Code review
 
-Codex reviews pull requests in Toroidal repositories through three lenses: errors, security and simplicity. Each lens is a commit status (`Codex: errors` and so on) that a repository can require before merging. A fourth lens, direction, asks whether this is the right thing to build and the right way to build it. It only comments, once per pull request, and never blocks.
+Codex reviews pull requests in Toroidal repositories through four lenses: direction, errors, security and simplicity. Each lens is a commit status (`Codex: errors` and so on) that a repository can require before merging. Direction asks what the change is for and whether this is the best way to get that result. It fails only when the change misses what was asked for, or when it can describe a clearly better way that works in that repository. Questions about the product are minor there, for the owner to decide.
 
 This repository is public so that repositories in other organizations can read the lenses in `codex/lenses`. The workflow itself only works inside Toroidal, because Google checks which organization calls it. On a public repository, replies count only from people who can push to it.
 
@@ -8,7 +8,7 @@ This repository is public so that repositories in other organizations can read t
 
 - It starts when a pull request leaves draft, on the ChatGPT plan of whoever signed in.
 - A push cancels a running review and does not start one. The new commit has no statuses, so it can't be merged yet.
-- To ask for a recheck, move the pull request back to draft, push the fixes, and mark it ready. Each lens then looks at its earlier blocking findings, your replies and the new changes. It also reports problems within its own subject that it missed before, but of those only bugs, security problems, misleading instructions, and duplication or needless structure that is large or much harder to fix after the merge can block.
+- To ask for a recheck, move the pull request back to draft, push the fixes, and mark it ready. Each lens then looks at its earlier blocking findings, your replies and the new changes. It also reports problems within its own subject that it missed before, but of those only bugs, security problems, misleading instructions, and duplication or needless structure that is large or much harder to fix after the merge can block. Direction is narrower: in a recheck it only looks at its earlier blocking findings and at an approach that the new changes bring in.
 - A blocking finding fails its lens. Minor ones are only reported.
 - If Codex can't finish, after one retry, the lens shows an error. It never passes by default.
 
@@ -18,7 +18,7 @@ A review mostly waits for Codex, so it runs on GitHub's one-core computer, which
 
 To add a lens, put its file in `codex/lenses` and its name in `LENSES` in `codex/review.mjs`. A lens can take 12 minutes, so raise `timeout-minutes` of the `review` job in `codex-review.yml` by that much. The app's token, which publishes the results, lasts one hour: before the reviews together can take that long, make the job get a new one after them. Reviews that only read the lens files, such as those in other organizations, pick up a new file by themselves.
 
-Start a pull request's description with what was asked for and why. The direction lens judges the change against that. When the owner accepts a risk or chooses a behavior on purpose, say so there too, and the lenses leave it out in every round. Security is the exception, because a lens can't check who wrote the description: an accepted security risk belongs in the repository's review rules.
+Start a pull request's description with what was asked for and why. The direction lens judges the change against that. When the owner accepts a risk or chooses a behavior on purpose, say so there too, and the lenses leave it out in every round. That counts only when the pull request's author is an admin of the repository, and nobody else edited the description. Otherwise an admin says it in a comment, so give contributors write access and not admin. Security is the exception: an accepted security risk belongs in the repository's review rules.
 
 Each repository keeps its own rules under `## Code Review Rules` in `AGENTS.md`. The copy on the base branch is used.
 
@@ -93,7 +93,7 @@ Check that no agent account can read the secrets through a role on the project, 
 
 1. Install the Toroidal Code Review app on it.
 1. Copy `.github/workflows/review.yml` into it, and put its rules under `## Code Review Rules` in `AGENTS.md`.
-1. Once a review has run, add the repository to the organization's branch rule, which requires the three statuses from the app.
+1. Once a review has run, add the repository to the organization's branch rule, which requires the statuses from the app.
 
 ## Sign in
 

@@ -63,10 +63,10 @@ async function readOwnersWords({ node_id, user, html_url }) {
 // A status belongs to the commit, so it counts in every pull request with that
 // commit. One into another branch shows only a part of the change, and uses the
 // rules of a branch that anyone may have made, so it must not pass the commit.
-// A release counts too, but only an admin's: for anyone else it would be a second
-// try at a commit that failed against the default branch.
-function setStatus({ base, defaultBranch, release, head }, lens, state, description, url) {
-  if (base !== defaultBranch && !release) return
+// Into a branch that releases go to, only an admin's counts: for anyone else it
+// would be a second try at a commit that failed against the default branch.
+function setStatus({ base, defaultBranch, byAdmin, head }, lens, state, description, url) {
+  if (base !== defaultBranch && !(RELEASE_BRANCHES.includes(base) && byAdmin)) return
   return github(`statuses/${head}`, { context: `Codex: ${lens}`, state, description, target_url: url })
 }
 
@@ -107,13 +107,15 @@ async function prepare() {
 
   const base = pr.base.ref
   const defaultBranch = pr.base.repo.default_branch
+  const byAdmin = (await readAccess(pr.user.login)) === 'admin'
   const context = {
     number: pr.number,
     title: pr.title,
     body: ownersBody ?? pr.body ?? '',
     base,
     defaultBranch,
-    release: RELEASE_BRANCHES.includes(base) && !RELEASE_BRANCHES.includes(defaultBranch) && (await readAccess(pr.user.login)) === 'admin',
+    byAdmin,
+    release: byAdmin && RELEASE_BRANCHES.includes(base) && !RELEASE_BRANCHES.includes(defaultBranch),
     head: pr.head.sha,
     previous,
     replies,

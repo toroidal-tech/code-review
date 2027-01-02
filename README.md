@@ -10,7 +10,7 @@ This repository is public so that repositories in other organizations can read t
 - A push cancels a running review and does not start one. The new commit has no statuses, so it can't be merged yet.
 - To ask for a recheck, move the pull request back to draft, push the fixes, and mark it ready. Each lens then looks at its earlier blocking findings, your replies and the new changes. It also reports problems within its own subject that it missed before, but of those only bugs, security problems, misleading instructions, and duplication or needless structure that is large or much harder to fix after the merge can block. Direction is narrower: in a recheck it only looks at its earlier blocking findings and at an approach that the new changes bring in.
 - A blocking finding fails its lens. Minor ones are only reported.
-- Only a pull request into the default branch gets statuses, and an admin's [release](#releases). Others, such as one on top of another pull request, get the comment alone. After changing the target branch, ask for a recheck.
+- Only a pull request into the default branch gets statuses, and an admin's into `main` or `master`, for [releases](#releases). Others, such as one on top of another pull request, get the comment alone. After changing the target branch, ask for a recheck.
 - If Codex can't finish, after one retry, the lens shows an error. It never passes by default.
 
 ### Releases

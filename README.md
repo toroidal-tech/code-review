@@ -10,8 +10,18 @@ This repository is public so that repositories in other organizations can read t
 - A push cancels a running review and does not start one. The new commit has no statuses, so it can't be merged yet.
 - To ask for a recheck, move the pull request back to draft, push the fixes, and mark it ready. Each lens then looks at its earlier blocking findings, your replies and the new changes. It also reports problems within its own subject that it missed before, but of those only bugs, security problems, misleading instructions, and duplication or needless structure that is large or much harder to fix after the merge can block. Direction is narrower: in a recheck it only looks at its earlier blocking findings and at an approach that the new changes bring in.
 - A blocking finding fails its lens. Minor ones are only reported.
-- Only a pull request into the default branch gets statuses, and an admin's into `main`, for releases. Others, such as one on top of another pull request, get the comment alone. After changing the target branch, ask for a recheck.
+- Only a pull request into the default branch gets statuses, and an admin's [release](#releases). Others, such as one on top of another pull request, get the comment alone. After changing the target branch, ask for a recheck.
 - If Codex can't finish, after one retry, the lens shows an error. It never passes by default.
+
+### Releases
+
+A release is an admin's pull request into `main` or `master` in a repository whose default branch is another one, such as `dev`. Where `main` is the default branch, every pull request into it gets the normal review.
+
+What a release takes from the default branch was reviewed on its way in, so the lenses look through it once more, for what goes wrong when it all comes together. Only a crash, a place where someone gets stuck, a security problem, or something that worked before the release and no longer does can block there. That means simplicity and direction can't. Smaller findings are minor, and the ones that would block on the default branch are marked "Fix on dev", with that branch's name. Whoever merges the release takes those to a pull request or an issue for that branch first.
+
+Changes that never went through the default branch, such as a fix pushed to the release, get the normal review with everything that can block there. To see what those are, run `git diff origin/dev...HEAD`. A recheck looks at the earlier blocking findings and the new changes, not at the whole release again.
+
+### Model and computer
 
 Reviews use Codex's default model at medium effort, and install the newest Codex version that is at least a week old, so new models arrive by themselves. A tampered release that nobody notices for a week could take the review login and the app's key; that risk was accepted on 2026-12-25 in exchange for updates without a manual step. If a new version breaks reviews, replace `--before` and `@latest` in `codex-review.yml` with the last version that worked, which the log of an earlier review shows. The `refresh` job below stays on a fixed version.
 

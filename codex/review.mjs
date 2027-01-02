@@ -127,8 +127,10 @@ async function prepare() {
 }
 
 // The base branch's rules win, so a pull request can't loosen its own review.
+// The full name of a branch, here and in the prompts, because a tag called
+// origin/dev would win over the short one.
 function readRules({ base }) {
-  for (const ref of [`origin/${base}`, 'HEAD']) {
+  for (const ref of [`refs/remotes/origin/${base}`, 'HEAD']) {
     const { stdout } = spawnSync('git', ['-C', 'pr', 'show', `${ref}:AGENTS.md`], { encoding: 'utf8' })
     const rules = stdout.split('## Code Review Rules')[1]
     if (rules) return rules.split(/^## /m)[0].trim()
@@ -149,7 +151,7 @@ function buildPrompt(lens, context) {
     : 'the owner chose or accepted in the comments listed below'
 
   const parts = [
-    `Review a pull request. The repository is checked out at the pull request's latest commit. See the whole change with: git diff origin/${context.base}...HEAD`,
+    `Review a pull request. The repository is checked out at the pull request's latest commit. See the whole change with: git diff refs/remotes/origin/${context.base}...HEAD`,
     readFileSync(join(here, 'lenses', `${lens}.md`), 'utf8'),
     `Rules for this repository:\n${rules}`,
     `How to work:
@@ -165,7 +167,7 @@ ${context.release && canNarrow ? '' : '- Go through the whole change and report 
   if (context.release) {
     const reviewed = context.defaultBranch
     parts.push(`This is a release. What is on ${reviewed} was already reviewed in full, one pull request at a time. Look for what goes wrong now that it all comes together. In that part, a finding is blocking only if your lens says so and it also ${serious}. Everything else there is minor. Start the title of a minor finding that your lens would block on with "${fixOn(reviewed)}: ".
-This pull request can also hold changes that never went through ${reviewed}, such as a fix made for the release. Nobody has reviewed those, so there your lens alone decides what is blocking. See them with: git diff origin/${reviewed}...HEAD`)
+This pull request can also hold changes that never went through ${reviewed}, such as a fix made for the release. Nobody has reviewed those, so there your lens alone decides what is blocking. See them with: git diff refs/remotes/origin/${reviewed}...HEAD`)
   }
   if (canNarrow) {
     const missed =

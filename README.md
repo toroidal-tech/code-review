@@ -15,11 +15,11 @@ This repository is public so that repositories in other organizations can read t
 
 ### Releases
 
-A release is an admin's pull request into `main` or `master` in a repository whose default branch is another one, such as `dev`. Where `main` is the default branch, every pull request into it gets the normal review.
+A release is an admin's pull request into `main` or `master` in a repository whose default branch is neither, such as `dev`. Where `main` or `master` is the default branch, every pull request gets the normal review.
 
-What a release takes from the default branch was reviewed on its way in, so the lenses look through it once more, for what goes wrong when it all comes together. Only a crash, a place where someone gets stuck, a security problem, or something that worked before the release and no longer does can block there. That means simplicity and direction can't. Smaller findings are minor, and the ones that would block on the default branch are marked "Fix on dev", with that branch's name. Whoever merges the release takes those to a pull request or an issue for that branch first.
+What a release takes from the default branch was reviewed on its way in, so the lenses look through it once more, for what goes wrong when it all comes together. Only a crash, a place where someone gets stuck, lost data, a security problem, or something that worked before the release and no longer does can block there. That means simplicity and direction can't. Smaller findings are minor, and the ones that would block on the default branch are marked "Fix on dev", with that branch's name. Whoever merges the release takes those to a pull request or an issue for that branch first.
 
-Changes that never went through the default branch, such as a fix pushed to the release, get the normal review with everything that can block there. To see what those are, run `git diff origin/dev...HEAD`. A recheck looks at the earlier blocking findings and the new changes, not at the whole release again.
+Changes that never went through the default branch, such as a fix pushed to the release, get the normal review with everything that can block there. To see what those are, run `git diff origin/dev...HEAD`, with the repository's own default branch in place of `dev`. A recheck looks at the earlier blocking findings and the new changes, not at the whole release again, though a serious problem that it comes across still blocks.
 
 ### Model and computer
 
